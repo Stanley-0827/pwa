@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="和弦練習">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <title>鋼琴和弦 Flash Cards</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202124;
+      --muted: #667085;
+      --line: #d7dce2;
+      --paper: #f7f8fa;
+      --panel: #ffffff;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --wrong: #b42318;
+      --right: #157f3b;
+      --gold: #b7791f;
+      --blue: #2457a6;
+      --shadow: 0 18px 42px rgba(24, 32, 48, 0.12);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background:
+        linear-gradient(180deg, #f4f7f6 0%, #eef1f5 44%, #f8f5ee 100%);
+      padding:
+        env(safe-area-inset-top, 0)
+        env(safe-area-inset-right, 0)
+        env(safe-area-inset-bottom, 0)
+        env(safe-area-inset-left, 0);
+    }
+
+    button,
+    select {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1180px, calc(100vw - 28px));
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 20px 0 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mark {
+      width: 44px;
+      height: 44px;
+      border: 1px solid #c7d2d0;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #fff 0 18%, #202124 18% 31%, #fff 31% 50%, #202124 50% 63%, #fff 63% 100%);
+      box-shadow: 0 8px 18px rgba(32, 33, 36, 0.12);
+      flex: 0 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 3.2vw, 38px);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .main,
+    .side {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+    }
+
+    .main {
+      min-height: 650px;
+      padding: 22px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 18px;
+    }
+
+    .side {
+      padding: 16px;
+      position: sticky;
+      top: 14px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      border: 1px solid #dde3e8;
+      border-radius: 8px;
+      padding: 11px 12px;
+      background: #fff;
+      min-height: 72px;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 24px;
+      line-height: 1.1;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .card-area {
+      display: grid;
+      place-items: center;
+      min-height: 438px;
+      border: 1px solid #e2e6ea;
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.72)),
+        repeating-linear-gradient(135deg, rgba(15,118,110,0.045) 0 1px, transparent 1px 16px);
+      padding: 22px;
+    }
+
+    .flashcard {
+      width: min(720px, 100%);
+      min-height: 350px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      text-align: center;
+    }
+
+    .prompt-label {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .chord-name {
+      font-weight: 800;
+      font-size: clamp(70px, 12vw, 126px);
+      line-height: 0.92;
+      letter-spacing: 0;
+    }
+
+    .answer {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .answer.is-open {
+      display: flex;
+    }
+
+    .note-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .pill {
+      border: 1px solid #cfd8dc;
+      border-radius: 999px;
+      padding: 6px 12px;
+      background: #fff;
+      color: #1f2937;
+      font-weight: 700;
+      min-width: 52px;
+    }
+
+    .keyboard-wrap {
+      width: min(660px, 100%);
+      aspect-ratio: 7 / 2.55;
+      position: relative;
+      padding: 0 8px 8px;
+    }
+
+    .keyboard {
+      position: relative;
+      height: 100%;
+      min-height: 166px;
+      border: 1px solid #25272a;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #222;
+    }
+
+    .white-keys {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      height: 100%;
+    }
+
+    .white-key {
+      position: relative;
+      background: linear-gradient(180deg, #fff 0%, #f9fafb 72%, #e4e8ec 100%);
+      border-right: 1px solid #c5cbd2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 12px;
+      color: #53606b;
+      font-weight: 700;
+      font-size: clamp(13px, 2.3vw, 17px);
+    }
+
+    .white-key:last-child {
+      border-right: 0;
+    }
+
+    .white-key.active {
+      background: linear-gradient(180deg, #d9f8ef 0%, #91dec9 72%, #42b899 100%);
+      color: #073b35;
+      box-shadow: inset 0 -7px 0 rgba(8, 83, 75, 0.35);
+    }
+
+    .black-key {
+      position: absolute;
+      top: 0;
+      width: 9.4%;
+      height: 62%;
+      transform: translateX(-50%);
+      z-index: 2;
+      border-radius: 0 0 6px 6px;
+      background: linear-gradient(180deg, #1f2328, #07090b);
+      border: 1px solid #000;
+      color: #d9dee5;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 10px;
+      font-size: clamp(11px, 2vw, 14px);
+      font-weight: 800;
+      box-shadow: 0 8px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    .black-key.active {
+      background: linear-gradient(180deg, #f7d876, #c99721);
+      color: #231800;
+      box-shadow: 0 8px 12px rgba(0, 0, 0, 0.25), inset 0 -6px 0 rgba(87, 58, 0, 0.25);
+    }
+
+    .pos-1 { left: 14.285%; }
+    .pos-2 { left: 28.571%; }
+    .pos-4 { left: 57.142%; }
+    .pos-5 { left: 71.428%; }
+    .pos-6 { left: 85.714%; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      border: 1px solid #bcc8cf;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      min-height: 44px;
+      padding: 0 16px;
+      cursor: pointer;
+      font-weight: 750;
+      transition: transform .14s ease, box-shadow .14s ease, background .14s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(31, 41, 55, 0.12);
+    }
+
+    .btn:disabled {
+      opacity: 0.46;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn.primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .btn.good {
+      border-color: #8fcb9b;
+      color: var(--right);
+    }
+
+    .btn.bad {
+      border-color: #f0aaa2;
+      color: var(--wrong);
+    }
+
+    .btn.icon {
+      width: 44px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      font-size: 20px;
+    }
+
+    .feedback {
+      min-height: 24px;
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .settings {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #e3e7eb;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field label {
+      color: #344054;
+      font-size: 13px;
+      font-weight: 760;
+    }
+
+    .switch-row,
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 36px;
+      color: #344054;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      accent-color: var(--accent);
+      flex: 0 0 auto;
+    }
+
+    .select {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid #c9d2d9;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 10px;
+    }
+
+    .queue {
+      display: grid;
+      gap: 7px;
+      max-height: 430px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .queue-card {
+      border: 1px solid #dbe2e8;
+      border-left: 5px solid #9aa7b2;
+      border-radius: 8px;
+      background: #fff;
+      min-height: 46px;
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    .queue-card .name {
+      font-weight: 850;
+      font-size: 16px;
+    }
+
+    .queue-card .meta {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .queue-card.due { border-left-color: var(--accent); }
+    .queue-card.learning { border-left-color: var(--gold); }
+    .queue-card.mastered { border-left-color: var(--blue); }
+
+    .meter {
+      width: 52px;
+      height: 8px;
+      border-radius: 999px;
+      background: #e6ebef;
+      overflow: hidden;
+    }
+
+    .meter i {
+      display: block;
+      height: 100%;
+      width: var(--w);
+      background: var(--accent);
+      border-radius: inherit;
+    }
+
+    .done {
+      display: none;
+      width: min(640px, 100%);
+      text-align: center;
+      gap: 18px;
+    }
+
+    .done.is-open {
+      display: grid;
+    }
+
+    .done h2 {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 54px);
+      letter-spacing: 0;
+    }
+
+    .done p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .side {
+        position: static;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 620px) {
+      .app {
+        width: min(100vw - 18px, 1180px);
+        padding-top: 10px;
+      }
+
+      .topbar,
+      .controls {
+        grid-template-columns: 1fr;
+        display: grid;
+      }
+
+      .toolbar {
+        justify-content: stretch;
+      }
+
+      .toolbar .btn {
+        flex: 1 1 auto;
+      }
+
+      .main {
+        padding: 12px;
+        min-height: auto;
+      }
+
+      .card-area {
+        padding: 12px;
+        min-height: 390px;
+      }
+
+      .controls .btn {
+        width: 100%;
+      }
+
+      .keyboard {
+        min-height: 132px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark" aria-hidden="true"></div>
+        <div>
+          <h1>鋼琴和弦 Flash Cards</h1>
+          <p class="subtitle">C 大調起步：大三和弦、小三和弦、升記號根音</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="shuffleBtn" type="button" title="重新洗牌">重新洗牌</button>
+        <button class="btn" id="resetBtn" type="button" title="清除本次進度">重設</button>
+      </div>
+    </header>
+
+    <section class="main" aria-label="和弦練習">
+      <div class="stats">
+        <div class="stat"><b id="dueCount">0</b><span>現在複習</span></div>
+        <div class="stat"><b id="masteredCount">0</b><span>已穩定答對</span></div>
+        <div class="stat"><b id="streakCount">0</b><span>連續答對</span></div>
+        <div class="stat"><b id="accuracyCount">0%</b><span>本次正確率</span></div>
+      </div>
+
+      <div class="card-area">
+        <div class="flashcard" id="practiceView">
+          <div class="prompt-label" id="promptLabel">題目</div>
+          <div class="chord-name" id="chordName">C</div>
+          <div class="answer" id="answer">
+            <div class="note-pills" id="notePills"></div>
+            <div class="keyboard-wrap">
+              <div class="keyboard" aria-label="一個八度鋼琴鍵盤">
+                <div class="white-keys" id="whiteKeys"></div>
+                <div id="blackKeys"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="done" id="doneView">
+          <h2>全部答對了</h2>
+          <p>這輪的和弦都已經達到穩定答對。你可以重設再練一次，或把難度提高到需要更多次連續答對。</p>
+          <button class="btn primary" id="restartBtn" type="button">再練一輪</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="feedback" id="feedback">先看和弦名稱，想好手指位置後再翻答案。</div>
+        <button class="btn primary" id="revealBtn" type="button">翻答案</button>
+        <button class="btn bad" id="wrongBtn" type="button" disabled>答錯</button>
+        <button class="btn good" id="rightBtn" type="button" disabled>答對</button>
+      </div>
+    </section>
+
+    <aside class="side" aria-label="練習設定與進度">
+      <div class="settings">
+        <div class="field">
+          <label for="targetSelect">穩定答對門檻</label>
+          <select class="select" id="targetSelect">
+            <option value="2">每張答對 2 次</option>
+            <option value="3" selected>每張答對 3 次</option>
+            <option value="4">每張答對 4 次</option>
+          </select>
+        </div>
+        <label class="check-row">
+          <span>包含 B# / B#m</span>
+          <input id="includeBSharp" type="checkbox" checked>
+        </label>
+        <label class="check-row">
+          <span>包含 E# / E#m</span>
+          <input id="includeESharp" type="checkbox" checked>
+        </label>
+        <label class="check-row">
+          <span>只練小三和弦</span>
+          <input id="minorOnly" type="checkbox">
+        </label>
+      </div>
+
+      <h2 class="section-title">題卡進度</h2>
+      <div class="queue" id="queue"></div>
+    </aside>
+  </main>
+
+  <script>
+    const ROOTS = [
+      ["C", 0], ["C#", 1], ["D", 2], ["D#", 3], ["E", 4], ["E#", 5],
+      ["F", 5], ["F#", 6], ["G", 7], ["G#", 8], ["A", 9], ["A#", 10],
+      ["B", 11], ["B#", 0]
+    ];
+
+    const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const WHITE = [
+      ["C", 0], ["D", 2], ["E", 4], ["F", 5], ["G", 7], ["A", 9], ["B", 11]
+    ];
+    const BLACK = [
+      ["C#", 1, "pos-1"], ["D#", 3, "pos-2"], ["F#", 6, "pos-4"],
+      ["G#", 8, "pos-5"], ["A#", 10, "pos-6"]
+    ];
+
+    const STORAGE_KEY = "piano-chord-flashcards-v1";
+    const els = {
+      dueCount: document.getElementById("dueCount"),
+      masteredCount: document.getElementById("masteredCount"),
+      streakCount: document.getElementById("streakCount"),
+      accuracyCount: document.getElementById("accuracyCount"),
+      chordName: document.getElementById("chordName"),
+      promptLabel: document.getElementById("promptLabel"),
+      answer: document.getElementById("answer"),
+      notePills: document.getElementById("notePills"),
+      whiteKeys: document.getElementById("whiteKeys"),
+      blackKeys: document.getElementById("blackKeys"),
+      feedback: document.getElementById("feedback"),
+      revealBtn: document.getElementById("revealBtn"),
+      wrongBtn: document.getElementById("wrongBtn"),
+      rightBtn: document.getElementById("rightBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      shuffleBtn: document.getElementById("shuffleBtn"),
+      restartBtn: document.getElementById("restartBtn"),
+      targetSelect: document.getElementById("targetSelect"),
+      includeBSharp: document.getElementById("includeBSharp"),
+      includeESharp: document.getElementById("includeESharp"),
+      minorOnly: document.getElementById("minorOnly"),
+      queue: document.getElementById("queue"),
+      practiceView: document.getElementById("practiceView"),
+      doneView: document.getElementById("doneView")
+    };
+
+    let state = loadState();
+
+    function makeDeck() {
+      const cards = [];
+      ROOTS.forEach(([root, pc]) => {
+        if (!state.settings.includeBSharp && root === "B#") return;
+        if (!state.settings.includeESharp && root === "E#") return;
+        const types = state.settings.minorOnly ? ["minor"] : ["major", "minor"];
+        types.forEach(type => {
+          const suffix = type === "minor" ? "m" : "";
+          cards.push({
+            id: `${root}-${type}`,
+            root,
+            type,
+            label: `${root}${suffix}`,
+            rootPc: pc,
+            level: 0,
+            due: 0,
+            correct: 0,
+            wrong: 0,
+            last: null
+          });
+        });
+      });
+      return shuffle(cards);
+    }
+
+    function defaultState() {
+      const base = {
+        turn: 0,
+        currentId: null,
+        revealed: false,
+        streak: 0,
+        totalAnswers: 0,
+        rightAnswers: 0,
+        settings: {
+          target: 3,
+          includeBSharp: true,
+          includeESharp: true,
+          minorOnly: false
+        },
+        cards: []
+      };
+      return base;
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.cards) && saved.settings) {
+          return saved;
+        }
+      } catch (error) {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+      const fresh = defaultState();
+      fresh.cards = [];
+      return fresh;
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function rebuildDeck(keepStats = false) {
+      const old = new Map(state.cards.map(card => [card.id, card]));
+      const fresh = makeDeck().map(card => {
+        const previous = old.get(card.id);
+        return previous && keepStats ? { ...card, ...previous } : card;
+      });
+      state.cards = fresh;
+      state.currentId = null;
+      state.revealed = false;
+      chooseNext();
+      saveState();
+      render();
+    }
+
+    function shuffle(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function chooseNext() {
+      const target = state.settings.target;
+      const candidates = state.cards.filter(card => card.level < target);
+      if (!candidates.length) {
+        state.currentId = null;
+        return;
+      }
+
+      const due = candidates
+        .filter(card => card.due <= state.turn)
+        .sort((a, b) => a.due - b.due || a.level - b.level || Math.random() - 0.5);
+      const pool = due.length ? due : candidates.sort((a, b) => a.due - b.due || a.level - b.level);
+      state.currentId = pool[0].id;
+      state.revealed = false;
+    }
+
+    function currentCard() {
+      return state.cards.find(card => card.id === state.currentId) || null;
+    }
+
+    function chordNotes(card) {
+      const third = card.type === "minor" ? 3 : 4;
+      return [card.rootPc, (card.rootPc + third) % 12, (card.rootPc + 7) % 12];
+    }
+
+    function noteLabels(card) {
+      return chordNotes(card).map(pc => NOTE_NAMES[pc]);
+    }
+
+    function answer(correct) {
+      const card = currentCard();
+      if (!card || !state.revealed) return;
+
+      state.turn += 1;
+      state.totalAnswers += 1;
+      card.last = correct ? "right" : "wrong";
+
+      if (correct) {
+        state.rightAnswers += 1;
+        state.streak += 1;
+        card.correct += 1;
+        card.level += 1;
+        const waits = [0, 1, 2, 4, 7];
+        card.due = state.turn + waits[Math.min(card.level, waits.length - 1)];
+        els.feedback.textContent = `${card.label} 答對，下一張。`;
+      } else {
+        state.streak = 0;
+        card.wrong += 1;
+        card.level = 0;
+        card.due = state.turn + 1;
+        els.feedback.textContent = `${card.label} 先排近一點，等一下再練。`;
+      }
+
+      chooseNext();
+      saveState();
+      render();
+    }
+
+    function renderKeyboard(activeNotes) {
+      els.whiteKeys.innerHTML = WHITE.map(([name, pc]) => {
+        const active = activeNotes.includes(pc) ? " active" : "";
+        return `<div class="white-key${active}" data-note="${pc}">${name}</div>`;
+      }).join("");
+
+      els.blackKeys.innerHTML = BLACK.map(([name, pc, pos]) => {
+        const active = activeNotes.includes(pc) ? " active" : "";
+        return `<div class="black-key ${pos}${active}" data-note="${pc}">${name}</div>`;
+      }).join("");
+    }
+
+    function renderQueue() {
+      const target = state.settings.target;
+      const ordered = [...state.cards].sort((a, b) => {
+        if (a.level === target && b.level !== target) return 1;
+        if (a.level !== target && b.level === target) return -1;
+        return a.due - b.due || a.label.localeCompare(b.label);
+      });
+
+      els.queue.innerHTML = ordered.map(card => {
+        const status = card.level >= target ? "mastered" : card.due <= state.turn ? "due" : "learning";
+        const meta = card.level >= target ? "穩定" : card.due <= state.turn ? "現在" : `${card.due - state.turn} 張後`;
+        const width = Math.round(Math.min(1, card.level / target) * 100);
+        return `
+          <div class="queue-card ${status}">
+            <div class="name">${card.label}</div>
+            <div class="meter" aria-label="進度 ${width}%"><i style="--w:${width}%"></i></div>
+            <div class="meta">${meta}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function render() {
+      if (!state.cards.length) {
+        rebuildDeck(false);
+        return;
+      }
+
+      els.targetSelect.value = String(state.settings.target);
+      els.includeBSharp.checked = state.settings.includeBSharp;
+      els.includeESharp.checked = state.settings.includeESharp;
+      els.minorOnly.checked = state.settings.minorOnly;
+
+      const card = currentCard();
+      const target = state.settings.target;
+      const mastered = state.cards.filter(item => item.level >= target).length;
+      const due = state.cards.filter(item => item.level < target && item.due <= state.turn).length;
+      const accuracy = state.totalAnswers ? Math.round((state.rightAnswers / state.totalAnswers) * 100) : 0;
+
+      els.dueCount.textContent = due;
+      els.masteredCount.textContent = `${mastered}/${state.cards.length}`;
+      els.streakCount.textContent = state.streak;
+      els.accuracyCount.textContent = `${accuracy}%`;
+
+      const finished = mastered === state.cards.length;
+      els.practiceView.style.display = finished ? "none" : "flex";
+      els.doneView.classList.toggle("is-open", finished);
+      els.revealBtn.disabled = finished || state.revealed;
+      els.wrongBtn.disabled = finished || !state.revealed;
+      els.rightBtn.disabled = finished || !state.revealed;
+
+      if (!finished && card) {
+        els.promptLabel.textContent = `第 ${state.turn + 1} 題`;
+        els.chordName.textContent = card.label;
+        els.answer.classList.toggle("is-open", state.revealed);
+        const notes = chordNotes(card);
+        renderKeyboard(notes);
+        els.notePills.innerHTML = noteLabels(card).map(name => `<span class="pill">${name}</span>`).join("");
+      }
+
+      renderQueue();
+    }
+
+    function resetProgress() {
+      const settings = { ...state.settings };
+      state = defaultState();
+      state.settings = settings;
+      rebuildDeck(false);
+    }
+
+    function updateSettings(patch) {
+      state.settings = { ...state.settings, ...patch };
+      rebuildDeck(true);
+    }
+
+    els.revealBtn.addEventListener("click", () => {
+      state.revealed = true;
+      const card = currentCard();
+      els.feedback.textContent = card ? `答案：${noteLabels(card).join("、")}` : "";
+      saveState();
+      render();
+    });
+
+    els.rightBtn.addEventListener("click", () => answer(true));
+    els.wrongBtn.addEventListener("click", () => answer(false));
+    els.resetBtn.addEventListener("click", resetProgress);
+    els.restartBtn.addEventListener("click", resetProgress);
+    els.shuffleBtn.addEventListener("click", () => {
+      state.cards = shuffle(state.cards);
+      chooseNext();
+      saveState();
+      render();
+    });
+
+    els.targetSelect.addEventListener("change", event => {
+      updateSettings({ target: Number(event.target.value) });
+    });
+    els.includeBSharp.addEventListener("change", event => {
+      updateSettings({ includeBSharp: event.target.checked });
+    });
+    els.includeESharp.addEventListener("change", event => {
+      updateSettings({ includeESharp: event.target.checked });
+    });
+    els.minorOnly.addEventListener("change", event => {
+      updateSettings({ minorOnly: event.target.checked });
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        if (!state.revealed) els.revealBtn.click();
+      }
+      if (state.revealed && event.key.toLowerCase() === "j") els.rightBtn.click();
+      if (state.revealed && event.key.toLowerCase() === "f") els.wrongBtn.click();
+    });
+
+    if (!state.cards.length) {
+      rebuildDeck(false);
+    } else {
+      const validIds = new Set(makeDeck().map(card => card.id));
+      state.cards = state.cards.filter(card => validIds.has(card.id));
+      if (!state.cards.length) rebuildDeck(false);
+      if (!currentCard()) chooseNext();
+      render();
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
